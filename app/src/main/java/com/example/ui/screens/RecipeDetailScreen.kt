@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import android.content.Intent
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
@@ -32,6 +33,7 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Restaurant
 import androidx.compose.material.icons.filled.Schedule
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material3.Button
@@ -60,6 +62,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -83,6 +86,8 @@ fun RecipeDetailScreen(
     onStartCookMode: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val context = LocalContext.current
+    val shareChooserTitle = stringResource(R.string.share_missing_chooser_title)
     var checkedIngredients by remember(recipe.id) { mutableStateOf(emptySet<Int>()) }
     val imageRes = resolveRecipeImageRes(recipe.imageKey)
 
@@ -371,15 +376,67 @@ fun RecipeDetailScreen(
                             }
 
                             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Text(
-                                    text = stringResource(R.string.detail_section_missing),
-                                    style = MaterialTheme.typography.labelLarge,
-                                    color = if (recipe.missingIngredients.isEmpty()) {
-                                        MaterialTheme.colorScheme.tertiary
-                                    } else {
-                                        MaterialTheme.colorScheme.error
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.detail_section_missing),
+                                        style = MaterialTheme.typography.labelLarge,
+                                        color = if (recipe.missingIngredients.isEmpty()) {
+                                            MaterialTheme.colorScheme.tertiary
+                                        } else {
+                                            MaterialTheme.colorScheme.error
+                                        }
+                                    )
+                                    if (recipe.missingIngredients.isNotEmpty()) {
+                                        Surface(
+                                            onClick = {
+                                                val shareText = buildString {
+                                                    appendLine("Missing ingredients for ${recipe.title}:")
+                                                    recipe.missingIngredients.forEach { item ->
+                                                        appendLine("• $item")
+                                                    }
+                                                }.trim()
+                                                val sendIntent = Intent(Intent.ACTION_SEND).apply {
+                                                    type = "text/plain"
+                                                    putExtra(Intent.EXTRA_SUBJECT, "Missing items — ${recipe.title}")
+                                                    putExtra(Intent.EXTRA_TEXT, shareText)
+                                                }
+                                                runCatching {
+                                                    context.startActivity(
+                                                        Intent.createChooser(sendIntent, shareChooserTitle)
+                                                    )
+                                                }
+                                            },
+                                            shape = RoundedCornerShape(100.dp),
+                                            color = MaterialTheme.colorScheme.secondaryContainer,
+                                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                                            modifier = Modifier
+                                                .minimumInteractiveComponentSize()
+                                                .testTag("share_missing_button")
+                                        ) {
+                                            Row(
+                                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.spacedBy(5.dp)
+                                            ) {
+                                                Icon(
+                                                    imageVector = Icons.Filled.Share,
+                                                    contentDescription = null,
+                                                    tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                                                    modifier = Modifier.size(13.dp)
+                                                )
+                                                Text(
+                                                    text = stringResource(R.string.action_share_missing),
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    color = MaterialTheme.colorScheme.onSecondaryContainer
+                                                )
+                                            }
+                                        }
                                     }
-                                )
+                                }
                                 if (recipe.missingIngredients.isEmpty()) {
                                     Row(
                                         verticalAlignment = Alignment.CenterVertically,

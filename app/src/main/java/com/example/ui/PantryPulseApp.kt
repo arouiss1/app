@@ -321,6 +321,7 @@ fun PantryPulseApp(
                                 onToggleFilter = pantryViewModel::toggleFilter,
                                 onGenerateRecipes = pantryViewModel::generateRecipes,
                                 onRecipeClick = { recipe ->
+                                    pantryViewModel.cacheOpenedRecipe(recipe)
                                     navController.navigate(detailRoute(recipe.id))
                                 },
                                 onToggleSaveRecipe = { recipe ->
@@ -348,6 +349,7 @@ fun PantryPulseApp(
                                 searchQuery = savedSearchQuery,
                                 onSearchQueryChange = pantryViewModel::setSavedSearchQuery,
                                 onRecipeClick = { recipe ->
+                                    pantryViewModel.cacheOpenedRecipe(recipe)
                                     navController.navigate(detailRoute(recipe.id))
                                 },
                                 onDeleteRecipe = { recipe ->
@@ -370,7 +372,9 @@ fun PantryPulseApp(
                             arguments = listOf(navArgument("recipeId") { type = NavType.StringType })
                         ) { entry ->
                             val recipeId = entry.arguments?.getString("recipeId")?.let { Uri.decode(it) }
-                            val recipe = recipeId?.let { pantryViewModel.findRecipeById(it) }
+                            val recipe = remember(recipeId) {
+                                recipeId?.let { pantryViewModel.findRecipeById(it) }
+                            }
                             if (recipe != null) {
                                 RecipeDetailScreen(
                                     recipe = recipe,
@@ -386,6 +390,7 @@ fun PantryPulseApp(
                                         }
                                     },
                                     onStartCookMode = {
+                                        pantryViewModel.cacheOpenedRecipe(recipe)
                                         navController.navigate(cookRoute(recipe.id))
                                     }
                                 )
@@ -401,7 +406,9 @@ fun PantryPulseApp(
                             arguments = listOf(navArgument("recipeId") { type = NavType.StringType })
                         ) { entry ->
                             val recipeId = entry.arguments?.getString("recipeId")?.let { Uri.decode(it) }
-                            val recipe = recipeId?.let { pantryViewModel.findRecipeById(it) }
+                            val recipe = remember(recipeId) {
+                                recipeId?.let { pantryViewModel.findRecipeById(it) }
+                            }
                             if (recipe != null) {
                                 CookModeScreen(
                                     recipe = recipe,

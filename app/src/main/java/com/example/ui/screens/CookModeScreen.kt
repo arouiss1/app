@@ -4,6 +4,7 @@ import android.app.Activity
 import android.media.AudioManager
 import android.media.ToneGenerator
 import android.view.WindowManager
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -37,7 +38,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.FormatListBulleted
@@ -48,6 +48,7 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Replay
 import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -63,6 +64,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -113,6 +115,22 @@ fun CookModeScreen(
     val timersByStep by viewModel.timersByStep.collectAsStateWithLifecycle()
 
     var showIngredientsSheet by remember { mutableStateOf(false) }
+    var showExitConfirmDialog by remember { mutableStateOf(false) }
+
+    val hasRunningTimer = timersByStep.values.any { it.isRunning }
+
+    fun requestExit() {
+        if (hasRunningTimer) {
+            showExitConfirmDialog = true
+        } else {
+            viewModel.pauseAllTimers()
+            onExit()
+        }
+    }
+
+    BackHandler(enabled = true) {
+        requestExit()
+    }
 
     LaunchedEffect(recipe.id) {
         viewModel.loadRecipe(recipe)
@@ -169,19 +187,15 @@ fun CookModeScreen(
                     .background(MaterialTheme.colorScheme.surfaceContainerLow)
                     .statusBarsPadding()
             ) {
-                Row(
+                Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 10.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
+                        .padding(horizontal = 10.dp, vertical = 8.dp)
                 ) {
                     IconButton(
-                        onClick = {
-                            viewModel.pauseAllTimers()
-                            onExit()
-                        },
+                        onClick = { requestExit() },
                         modifier = Modifier
+                            .align(Alignment.CenterStart)
                             .minimumInteractiveComponentSize()
                             .testTag("cook_close_button")
                     ) {
@@ -192,7 +206,10 @@ fun CookModeScreen(
                         )
                     }
 
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Column(
+                        modifier = Modifier.align(Alignment.Center),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
                         Text(
                             text = if (isCompleted) {
                                 stringResource(R.string.cook_mode_title)
@@ -222,7 +239,9 @@ fun CookModeScreen(
 
                     OutlinedButton(
                         onClick = { showIngredientsSheet = true },
-                        modifier = Modifier.testTag("cook_ingredients_button"),
+                        modifier = Modifier
+                            .align(Alignment.CenterEnd)
+                            .testTag("cook_ingredients_button"),
                         shape = RoundedCornerShape(100.dp),
                         colors = ButtonDefaults.outlinedButtonColors(
                             containerColor = MaterialTheme.colorScheme.secondaryContainer,
@@ -414,6 +433,7 @@ fun CookModeScreen(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
                     .navigationBarsPadding()
                     .padding(horizontal = 20.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
@@ -444,6 +464,54 @@ fun CookModeScreen(
                 Spacer(modifier = Modifier.height(16.dp))
             }
         }
+    }
+
+    if (showExitConfirmDialog) {
+        AlertDialog(
+            onDismissRequest = { showExitConfirmDialog = false },
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+            titleContentColor = MaterialTheme.colorScheme.onSurface,
+            textContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+            title = {
+                Text(
+                    text = stringResource(R.string.cook_exit_dialog_title),
+                    style = MaterialTheme.typography.titleLarge
+                )
+            },
+            text = {
+                Text(
+                    text = stringResource(R.string.cook_exit_dialog_body),
+                    style = MaterialTheme.typography.bodyMedium
+                )
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = { showExitConfirmDialog = false },
+                    modifier = Modifier.testTag("cook_exit_cancel_button")
+                ) {
+                    Text(
+                        text = stringResource(R.string.cook_exit_dialog_stay),
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        viewModel.pauseAllTimers()
+                        showExitConfirmDialog = false
+                        onExit()
+                    },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.primary,
+                        contentColor = MaterialTheme.colorScheme.onPrimary
+                    ),
+                    modifier = Modifier.testTag("cook_exit_confirm_button")
+                ) {
+                    Text(text = stringResource(R.string.cook_exit_dialog_leave))
+                }
+            }
+        )
     }
 }
 
@@ -777,14 +845,9 @@ private fun InteractiveStepTimerCard(
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
                     contentPadding = PaddingValues(horizontal = 8.dp)
                 ) {
-                    Icon(
-                        imageVector = Icons.Filled.Add,
-                        contentDescription = null,
-                        modifier = Modifier.size(15.dp)
-                    )
                     Text(
                         text = stringResource(R.string.cook_timer_add_30s),
-                        style = MaterialTheme.typography.labelMedium
+                        style = MaterialTheme.typography.labelLarge
                     )
                 }
             }

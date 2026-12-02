@@ -52,6 +52,7 @@
     <string name="saved_title">Saved Recipes</string>
     <string name="saved_subtitle">%1$d recipes ready offline in your kitchen</string>
     <string name="saved_search_hint">Search saved recipes or ingredients</string>
+    <string name="cd_clear_search">Clear search</string>
     <string name="saved_empty_title">Your cookbook is empty</string>
     <string name="saved_empty_body">Scan your fridge or type ingredients on the Scan tab, then bookmark your favorites to cook anytime.</string>
     <string name="action_restore_samples">Restore Sample Recipes</string>
@@ -63,6 +64,8 @@
     <!-- Recipe Detail Screen -->
     <string name="detail_section_on_hand">On Hand</string>
     <string name="detail_section_missing">Missing Items</string>
+    <string name="action_share_missing">Share missing</string>
+    <string name="share_missing_chooser_title">Share shopping list</string>
     <string name="detail_section_ingredients">Full Ingredient List</string>
     <string name="detail_section_steps">Cooking Steps (%1$d)</string>
     <string name="action_start_cook_mode">Start Cook Mode</string>
@@ -91,4 +94,8 @@
     <string name="cook_complete_subtitle">You finished cooking %1$s. Time to plate and enjoy.</string>
     <string name="cook_back_to_recipe">Back to Recipe</string>
     <string name="cd_close_cook_mode">Exit Cook Mode</string>
+    <string name="cook_exit_dialog_title">Leave Cook Mode?</string>
+    <string name="cook_exit_dialog_body">You have an active cooking timer running. Leaving Cook Mode will pause your timers.</string>
+    <string name="cook_exit_dialog_stay">Keep Cooking</string>
+    <string name="cook_exit_dialog_leave">Leave</string>
 </resources>

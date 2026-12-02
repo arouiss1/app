@@ -7,6 +7,7 @@ import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -69,6 +70,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -122,7 +124,7 @@ fun ScanScreen(
 ) {
     val context = LocalContext.current
     val keyboardController = LocalSoftwareKeyboardController.current
-    var pendingCaptureUri by remember { mutableStateOf<Uri?>(null) }
+    var pendingCaptureUriString by rememberSaveable { mutableStateOf<String?>(null) }
 
     val photoPickerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.PickVisualMedia()
@@ -135,16 +137,17 @@ fun ScanScreen(
     val takePictureLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.TakePicture()
     ) { success ->
-        val uri = pendingCaptureUri
+        val uri = pendingCaptureUriString?.let(Uri::parse)
         if (success && uri != null) {
             onPhotoUriSelected(uri)
         }
-        pendingCaptureUri = null
+        pendingCaptureUriString = null
     }
 
     val cameraUnavailableMsg = stringResource(R.string.error_camera_unavailable)
     val isAnalyzing = scanUiState is ScanUiState.Analyzing
     val hasResults = scanUiState is ScanUiState.Success
+    val hasAnyInput = selectedPhoto != null || manualIngredients.isNotEmpty() || ingredientInput.isNotBlank()
 
     Column(modifier = modifier.fillMaxSize()) {
         LazyColumn(
@@ -160,7 +163,7 @@ fun ScanScreen(
                         onTakePhoto = {
                             runCatching {
                                 val captureUri = ImageUtils.createCameraCaptureUri(context)
-                                pendingCaptureUri = captureUri
+                                pendingCaptureUriString = captureUri.toString()
                                 takePictureLauncher.launch(captureUri)
                             }.onFailure {
                                 onShowMessage(cameraUnavailableMsg)
@@ -309,6 +312,25 @@ fun ScanScreen(
                         .fillMaxWidth()
                         .padding(horizontal = 16.dp, vertical = 12.dp)
                 ) {
+                    val ctaContainerColor by animateColorAsState(
+                        targetValue = if (hasAnyInput || isAnalyzing) {
+                            MaterialTheme.colorScheme.primary
+                        } else {
+                            MaterialTheme.colorScheme.primary.copy(alpha = 0.42f)
+                        },
+                        animationSpec = tween(200),
+                        label = "cta_container_color"
+                    )
+                    val ctaContentColor by animateColorAsState(
+                        targetValue = if (hasAnyInput || isAnalyzing) {
+                            MaterialTheme.colorScheme.onPrimary
+                        } else {
+                            MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.72f)
+                        },
+                        animationSpec = tween(200),
+                        label = "cta_content_color"
+                    )
+
                     Button(
                         onClick = {
                             keyboardController?.hide()
@@ -321,8 +343,8 @@ fun ScanScreen(
                             .testTag("generate_recipes_button"),
                         shape = MaterialTheme.shapes.medium,
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = MaterialTheme.colorScheme.primary,
-                            contentColor = MaterialTheme.colorScheme.onPrimary,
+                            containerColor = ctaContainerColor,
+                            contentColor = ctaContentColor,
                             disabledContainerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.55f),
                             disabledContentColor = MaterialTheme.colorScheme.onPrimary
                         )

@@ -44,8 +44,15 @@ class RecipeRepository(
         recipeDao.getRecipeById(recipeId)?.toDomain()
     }
 
+    fun getDarkThemePreference(): Boolean = prefs.getBoolean(KEY_DARK_THEME, true)
+
+    fun setDarkThemePreference(isDark: Boolean) {
+        prefs.edit().putBoolean(KEY_DARK_THEME, isDark).apply()
+    }
+
     companion object {
         private const val PREFS_NAME = "pantry_pulse_prefs"
         private const val KEY_SAMPLES_SEEDED = "samples_seeded_v1"
+        private const val KEY_DARK_THEME = "dark_theme_enabled_v1"
     }
 }

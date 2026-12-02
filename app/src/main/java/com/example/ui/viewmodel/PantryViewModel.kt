@@ -14,6 +14,7 @@ import com.example.data.model.MealFilter
 import com.example.data.model.PantryScanResult
 import com.example.data.model.Recipe
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -38,7 +39,10 @@ class PantryViewModel(
     private val geminiService: GeminiRecipeService
 ) : ViewModel() {
 
-    private val _isDarkTheme = MutableStateFlow(true)
+    private var generateJob: Job? = null
+    private val openedRecipesCache = mutableMapOf<String, Recipe>()
+
+    private val _isDarkTheme = MutableStateFlow(repository.getDarkThemePreference())
     val isDarkTheme: StateFlow<Boolean> = _isDarkTheme.asStateFlow()
 
     private val _selectedPhoto = MutableStateFlow<Bitmap?>(null)
@@ -102,7 +106,9 @@ class PantryViewModel(
     }
 
     fun toggleTheme() {
-        _isDarkTheme.value = !_isDarkTheme.value
+        val next = !_isDarkTheme.value
+        _isDarkTheme.value = next
+        repository.setDarkThemePreference(next)
     }
 
     fun onPhotoUriSelected(context: Context, uri: Uri) {
@@ -191,7 +197,8 @@ class PantryViewModel(
             return
         }
 
-        viewModelScope.launch {
+        generateJob?.cancel()
+        generateJob = viewModelScope.launch {
             _scanUiState.value = ScanUiState.Analyzing
             try {
                 val result = geminiService.generateRecipes(
@@ -199,6 +206,7 @@ class PantryViewModel(
                     manualIngredients = ingredients,
                     filters = filters
                 )
+                result.recipes.forEach { openedRecipesCache[it.id] = it }
                 _scanUiState.value = ScanUiState.Success(result)
             } catch (e: TimeoutCancellationException) {
                 Log.e(TAG, "Recipe generation timed out after fallback attempt", e)
@@ -216,7 +224,12 @@ class PantryViewModel(
         }
     }
 
+    fun cacheOpenedRecipe(recipe: Recipe) {
+        openedRecipesCache[recipe.id] = recipe
+    }
+
     fun toggleSaveRecipe(recipe: Recipe) {
+        openedRecipesCache[recipe.id] = recipe
         viewModelScope.launch {
             if (recipe.id in savedRecipeIds.value) {
                 repository.deleteRecipe(recipe.id)
@@ -247,8 +260,16 @@ class PantryViewModel(
             ?.result
             ?.recipes
             ?.firstOrNull { it.id == recipeId }
-        if (fromScan != null) return fromScan
-        return savedRecipes.value.firstOrNull { it.id == recipeId }
+        if (fromScan != null) {
+            openedRecipesCache[recipeId] = fromScan
+            return fromScan
+        }
+        val fromSaved = savedRecipes.value.firstOrNull { it.id == recipeId }
+        if (fromSaved != null) {
+            openedRecipesCache[recipeId] = fromSaved
+            return fromSaved
+        }
+        return openedRecipesCache[recipeId]
     }
 
     class Factory(

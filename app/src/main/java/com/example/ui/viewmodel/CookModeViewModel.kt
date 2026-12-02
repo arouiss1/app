@@ -1,5 +1,6 @@
 package com.example.ui.viewmodel
 
+import android.os.SystemClock
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.data.model.Recipe
@@ -13,12 +14,14 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlin.math.ceil
 
 data class StepTimerState(
     val stepIndex: Int,
     val initialSeconds: Int,
     val totalSeconds: Int,
     val remainingSeconds: Int,
+    val endTimeElapsedMs: Long? = null,
     val isRunning: Boolean = false,
     val isFinished: Boolean = false
 ) {
@@ -31,7 +34,9 @@ data class TimerFinishedAlert(
     val stepTitle: String
 )
 
-class CookModeViewModel : ViewModel() {
+class CookModeViewModel(
+    private val elapsedRealtimeMs: () -> Long = { SystemClock.elapsedRealtime() }
+) : ViewModel() {
 
     private val _recipe = MutableStateFlow<Recipe?>(null)
     val recipe: StateFlow<Recipe?> = _recipe.asStateFlow()
@@ -103,10 +108,18 @@ class CookModeViewModel : ViewModel() {
     }
 
     fun toggleTimer(stepIndex: Int) {
+        val now = elapsedRealtimeMs()
         _timersByStep.update { map ->
             val current = map[stepIndex] ?: return@update map
             val updated = if (current.isRunning) {
-                current.copy(isRunning = false)
+                val remaining = current.endTimeElapsedMs?.let { computeRemainingSeconds(it, now) }
+                    ?: current.remainingSeconds
+                current.copy(
+                    remainingSeconds = remaining,
+                    endTimeElapsedMs = null,
+                    isRunning = false,
+                    isFinished = remaining == 0
+                )
             } else {
                 val restartSeconds = if (current.remainingSeconds <= 0) {
                     current.initialSeconds.coerceAtLeast(60)
@@ -117,6 +130,7 @@ class CookModeViewModel : ViewModel() {
                 current.copy(
                     totalSeconds = newTotal,
                     remainingSeconds = restartSeconds,
+                    endTimeElapsedMs = now + restartSeconds * 1_000L,
                     isRunning = true,
                     isFinished = false
                 )
@@ -133,6 +147,7 @@ class CookModeViewModel : ViewModel() {
                 stepIndex to current.copy(
                     totalSeconds = current.initialSeconds,
                     remainingSeconds = current.initialSeconds,
+                    endTimeElapsedMs = null,
                     isRunning = false,
                     isFinished = false
                 )
@@ -142,21 +157,33 @@ class CookModeViewModel : ViewModel() {
     }
 
     fun addSeconds(stepIndex: Int, deltaSeconds: Int = 30) {
+        val now = elapsedRealtimeMs()
         _timersByStep.update { map ->
             val current = map[stepIndex] ?: return@update map
-            val newRemaining = current.remainingSeconds + deltaSeconds
-            val newTotal = maxOf(current.totalSeconds, newRemaining)
-            map + (
-                stepIndex to current.copy(
-                    totalSeconds = newTotal,
+            val updated = if (current.isRunning && current.endTimeElapsedMs != null) {
+                val newEndMs = maxOf(current.endTimeElapsedMs, now) + deltaSeconds * 1_000L
+                val newRemaining = computeRemainingSeconds(newEndMs, now)
+                current.copy(
+                    totalSeconds = maxOf(current.totalSeconds, newRemaining),
                     remainingSeconds = newRemaining,
+                    endTimeElapsedMs = newEndMs,
                     isFinished = false
                 )
-            )
+            } else {
+                val newRemaining = current.remainingSeconds + deltaSeconds
+                current.copy(
+                    totalSeconds = maxOf(current.totalSeconds, newRemaining),
+                    remainingSeconds = newRemaining,
+                    endTimeElapsedMs = null,
+                    isFinished = false
+                )
+            }
+            map + (stepIndex to updated)
         }
     }
 
     fun createCustomTimer(stepIndex: Int, seconds: Int = 60) {
+        val now = elapsedRealtimeMs()
         _timersByStep.update { map ->
             map + (
                 stepIndex to StepTimerState(
@@ -164,6 +191,7 @@ class CookModeViewModel : ViewModel() {
                     initialSeconds = seconds,
                     totalSeconds = seconds,
                     remainingSeconds = seconds,
+                    endTimeElapsedMs = now + seconds * 1_000L,
                     isRunning = true,
                     isFinished = false
                 )
@@ -173,10 +201,30 @@ class CookModeViewModel : ViewModel() {
     }
 
     fun pauseAllTimers() {
+        val now = elapsedRealtimeMs()
         _timersByStep.update { map ->
-            map.mapValues { (_, state) -> state.copy(isRunning = false) }
+            map.mapValues { (_, state) ->
+                if (!state.isRunning) {
+                    state
+                } else {
+                    val remaining = state.endTimeElapsedMs?.let { computeRemainingSeconds(it, now) }
+                        ?: state.remainingSeconds
+                    state.copy(
+                        remainingSeconds = remaining,
+                        endTimeElapsedMs = null,
+                        isRunning = false,
+                        isFinished = remaining == 0
+                    )
+                }
+            }
         }
         stopTicker()
+    }
+
+    private fun computeRemainingSeconds(endTimeElapsedMs: Long, nowMs: Long): Int {
+        val diffMs = endTimeElapsedMs - nowMs
+        if (diffMs <= 0L) return 0
+        return ceil(diffMs / 1_000.0).toInt().coerceAtLeast(1)
     }
 
     private fun ensureTickerState() {
@@ -184,23 +232,30 @@ class CookModeViewModel : ViewModel() {
         if (anyRunning && tickerJob?.isActive != true) {
             tickerJob = viewModelScope.launch {
                 while (true) {
-                    delay(1_000L)
+                    delay(TICK_INTERVAL_MS)
+                    val now = elapsedRealtimeMs()
                     val finishedSteps = mutableListOf<Int>()
                     _timersByStep.update { map ->
                         map.mapValues { (idx, state) ->
                             if (!state.isRunning) {
                                 state
                             } else {
-                                val nextSec = (state.remainingSeconds - 1).coerceAtLeast(0)
+                                val targetEndMs = state.endTimeElapsedMs
+                                    ?: (now + state.remainingSeconds * 1_000L)
+                                val nextSec = computeRemainingSeconds(targetEndMs, now)
                                 if (nextSec == 0) {
                                     finishedSteps.add(idx)
                                     state.copy(
                                         remainingSeconds = 0,
+                                        endTimeElapsedMs = null,
                                         isRunning = false,
                                         isFinished = true
                                     )
                                 } else {
-                                    state.copy(remainingSeconds = nextSec)
+                                    state.copy(
+                                        remainingSeconds = nextSec,
+                                        endTimeElapsedMs = targetEndMs
+                                    )
                                 }
                             }
                         }
@@ -230,5 +285,9 @@ class CookModeViewModel : ViewModel() {
     override fun onCleared() {
         stopTicker()
         super.onCleared()
+    }
+
+    companion object {
+        private const val TICK_INTERVAL_MS = 250L
     }
 }
