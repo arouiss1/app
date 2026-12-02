@@ -1,0 +1,6 @@
+{
+  "name": "PantryPulse",
+  "description": "Turn photos or lists of pantry ingredients into 3 realistic recipes with Gemini, local saved recipes, and interactive Cook Mode timers.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

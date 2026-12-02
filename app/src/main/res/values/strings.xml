@@ -1,0 +1,94 @@
+<resources>
+    <string name="app_name">PantryPulse</string>
+    <string name="app_tagline">Snap your pantry. Cook tonight.</string>
+
+    <!-- Navigation -->
+    <string name="nav_scan">Scan</string>
+    <string name="nav_saved">Saved</string>
+    <string name="cd_back">Navigate back</string>
+    <string name="cd_toggle_theme">Toggle dark and light theme</string>
+
+    <!-- Scan Screen -->
+    <string name="scan_hero_kicker">PANTRY TO PLATE</string>
+    <string name="scan_hero_title">What’s in your kitchen tonight?</string>
+    <string name="scan_hero_subtitle">Snap your fridge or type what you have.</string>
+    <string name="action_take_photo">Take Photo</string>
+    <string name="action_pick_photo">Pick Photo</string>
+    <string name="action_clear_photo">Remove</string>
+    <string name="cd_selected_pantry_photo">Selected photo of pantry ingredients</string>
+    <string name="cd_hero_banner">Fresh culinary ingredients on a dark kitchen surface</string>
+
+    <string name="section_manual_ingredients">Ingredients</string>
+    <string name="hint_add_ingredient">Add an ingredient…</string>
+    <string name="action_add_ingredient">Add ingredient</string>
+    <string name="cd_remove_ingredient">Remove %1$s</string>
+    <string name="quick_staples_label">Quick add:</string>
+
+    <string name="section_meal_style">Meal vibe (optional)</string>
+    <string name="filter_quick">Under 30m</string>
+    <string name="filter_vegetarian">Vegetarian</string>
+    <string name="filter_high_protein">High-Protein</string>
+    <string name="filter_one_pan">One-Pan</string>
+    <string name="filter_comfort">Cozy Comfort</string>
+
+    <string name="action_generate_recipes">Generate 3 Recipes</string>
+    <string name="action_regenerate_recipes">Regenerate 3 Recipes</string>
+    <string name="analyzing_title">Scanning pantry &amp; crafting recipes…</string>
+    <string name="analyzing_subtitle">Identifying ingredients, matching flavors, and timing every step</string>
+    <string name="error_no_input">Add a photo or at least one ingredient to get started.</string>
+    <string name="error_camera_unavailable">Could not open camera on this device. Try picking a photo or typing ingredients.</string>
+    <string name="action_retry">Try Again</string>
+
+    <!-- Results Section -->
+    <string name="section_detected_ingredients">Detected Ingredients</string>
+    <string name="section_generated_recipes">3 Recipes for Tonight</string>
+    <string name="label_prep_time">%1$d min</string>
+    <string name="label_servings">%1$d servings</string>
+    <string name="label_missing_none">All items on hand</string>
+    <string name="label_missing_count_one">1 missing item</string>
+    <string name="label_missing_count_many">%1$d missing items</string>
+
+    <!-- Saved Recipes Screen -->
+    <string name="saved_title">Saved Recipes</string>
+    <string name="saved_subtitle">%1$d recipes ready offline in your kitchen</string>
+    <string name="saved_search_hint">Search saved recipes or ingredients</string>
+    <string name="saved_empty_title">Your cookbook is empty</string>
+    <string name="saved_empty_body">Scan your fridge or type ingredients on the Scan tab, then bookmark your favorites to cook anytime.</string>
+    <string name="action_restore_samples">Restore Sample Recipes</string>
+    <string name="cd_save_recipe">Save recipe</string>
+    <string name="cd_unsave_recipe">Remove from saved recipes</string>
+    <string name="cd_delete_recipe">Delete saved recipe</string>
+    <string name="cd_recipe_photo">Photo of %1$s</string>
+
+    <!-- Recipe Detail Screen -->
+    <string name="detail_section_on_hand">On Hand</string>
+    <string name="detail_section_missing">Missing Items</string>
+    <string name="detail_section_ingredients">Full Ingredient List</string>
+    <string name="detail_section_steps">Cooking Steps (%1$d)</string>
+    <string name="action_start_cook_mode">Start Cook Mode</string>
+    <string name="action_save_recipe">Save</string>
+    <string name="action_saved_recipe">Saved</string>
+    <string name="label_prep_and_cook">Prep %1$dm • Cook %2$dm</string>
+    <string name="label_step_timer_chip">%1$s timer</string>
+
+    <!-- Cook Mode Screen -->
+    <string name="cook_mode_title">Cook Mode</string>
+    <string name="cook_step_counter">Step %1$d of %2$d</string>
+    <string name="cook_screen_awake_hint">Screen awake</string>
+    <string name="cook_ingredients_peek">Ingredients</string>
+    <string name="cook_timer_start">Start</string>
+    <string name="cook_timer_pause">Pause</string>
+    <string name="cook_timer_reset">Reset</string>
+    <string name="cook_timer_add_30s">+30s</string>
+    <string name="cook_timer_done">Time is up!</string>
+    <string name="cook_timer_add_custom">Add 1m Timer</string>
+    <string name="cook_active_other_timer">Step %1$d timer: %2$s</string>
+    <string name="cook_chef_tip_label">Chef tip</string>
+    <string name="cook_prev_step">Previous</string>
+    <string name="cook_next_step">Next Step</string>
+    <string name="cook_finish_dish">Finish Dish</string>
+    <string name="cook_complete_title">Bon Appétit!</string>
+    <string name="cook_complete_subtitle">You finished cooking %1$s. Time to plate and enjoy.</string>
+    <string name="cook_back_to_recipe">Back to Recipe</string>
+    <string name="cd_close_cook_mode">Exit Cook Mode</string>
+</resources>
